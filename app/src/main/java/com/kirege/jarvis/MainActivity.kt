@@ -3,6 +3,8 @@ package com.kirege.jarvis
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -92,9 +94,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun respond(text: String) {
-        val answer = commandRouter.reply(text)
+        val command = text.trim().lowercase(Locale.ROOT)
+        val actionMessage = when {
+            command.startsWith("search for ") || command.startsWith("google ") -> {
+                val query = if (command.startsWith("search for ")) text.substringAfter("search for ", "") else text.substringAfter("google ", "")
+                if (query.isNotBlank()) openIntent(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))), "Searching the web for $query.") else null
+            }
+            command == "open wifi" || command == "wifi settings" -> openIntent(Intent(Settings.ACTION_WIFI_SETTINGS), "Opening Wi-Fi settings.")
+            command == "open bluetooth" || command == "bluetooth settings" -> openIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), "Opening Bluetooth settings.")
+            command == "open settings" || command == "phone settings" -> openIntent(Intent(Settings.ACTION_SETTINGS), "Opening phone settings.")
+            command == "open alarm" || command == "set an alarm" -> openIntent(Intent("android.intent.action.SET_ALARM"), "Opening the alarm app.")
+            command.startsWith("open website ") -> {
+                val address = text.substringAfter("open website ").trim()
+                val url = if (address.startsWith("http://") || address.startsWith("https://")) address else "https://$address"
+                openIntent(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "Opening $address.")
+            }
+            else -> null
+        }
+        val answer = actionMessage ?: commandRouter.reply(text)
         status.text = answer
         tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+    }
+
+    private fun openIntent(intent: Intent, successMessage: String): String {
+        return try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            successMessage
+        } catch (_: Exception) {
+            "I couldn't open that on this device."
+        }
     }
 
     override fun onInit(statusCode: Int) {

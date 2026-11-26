@@ -1,0 +1,22 @@
+# Jarvis Android
+
+A privacy-first Android voice assistant starter. The initial version is designed to run on-device and does not include cloud API keys or transmit conversation data.
+
+## Current status
+
+This repository is being built in stages. The starter app will provide a local assistant interface, Android speech input where supported, and Android text-to-speech. Speech recognition and voice availability depend on the speech services and language packs installed on your device; some Android providers may use network services.
+
+## Privacy
+
+- No API keys or personal data should be committed.
+- No cloud LLM or analytics integration is included by default.
+- Android speech recognition may be handled by the device's selected recognition service. Review its settings and use an offline language pack/provider for fully offline recognition.
+- Review Android permissions before enabling microphone or other device actions.
+
+## Build
+
+Open this project in Android Studio, allow Gradle sync, then run the `app` configuration on an Android device or emulator. The project targets a modern Android SDK; Android Studio may prompt you to install the required SDK components.
+
+## Safety
+
+Jarvis should ask for confirmation before sensitive actions such as sending messages, making calls, deleting files, changing security settings, or sharing location. Device-control features will be added incrementally and documented with their required permissions.

@@ -24,3 +24,7 @@ Open this project in Android Studio, allow Gradle sync, then run the `app` confi
 ## Safety
 
 Jarvis should ask for confirmation before sensitive actions such as sending messages, making calls, deleting files, changing security settings, or sharing location. Device-control features will be added incrementally and documented with their required permissions.
+
+## Planned features
+
+The [Self-improvement and Side-Hustle Assistant](docs/SELF_IMPROVEMENT_AND_SIDE_HUSTLE.md) specification describes a user-approved improvement workflow and a side-hustle planner. It is a design document, not implemented functionality.

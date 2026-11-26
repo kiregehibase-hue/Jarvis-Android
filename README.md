@@ -6,6 +6,10 @@ A privacy-first Android voice assistant starter. The initial version is designed
 
 This repository is being built in stages. The starter app provides a local assistant interface, Android speech input where supported, and Android text-to-speech. Speech recognition and voice availability depend on the speech services and language packs installed on your device; some Android providers may use network services.
 
+## Master roadmap
+
+The [Master Product Scope and Implementation Roadmap](docs/MASTER_PRODUCT_SCOPE_AND_IMPLEMENTATION_ROADMAP.md) consolidates requested capabilities: voice/phone assistant, coding agents for Android/web/backend, specialist skills and agent creation, a persistent Dots-like task agent, client prospecting and side-hustle support, media tools, optional cloud storage, and safe self-improvement. It distinguishes planned features from implemented and tested features.
+
 ## Beginner setup
 
 New to Android development? Follow the [Beginner Setup & Troubleshooting Guide](docs/BEGINNER_SETUP_AND_TROUBLESHOOTING.md) for Windows setup, connecting your phone, running the starter app, checking GitHub Actions, and resolving common errors by stage.

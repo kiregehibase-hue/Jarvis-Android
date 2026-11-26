@@ -19,6 +19,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private lateinit var status: TextView
+    private val commandRouter = CommandRouter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +29,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER
             setPadding(32, 32, 32, 32)
         }
-        status = TextView(this).apply { text = "Jarvis is ready. Tap the microphone to speak."; textSize = 20f }
+        status = TextView(this).apply {
+            text = "Jarvis is ready. Tap the microphone to speak."
+            textSize = 20f
+        }
         val button = Button(this).apply {
             text = "🎙 Speak"
             setOnClickListener { startListening() }
@@ -42,8 +46,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startListening() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            status.text = "Microphone permission is required. Please grant it and try again."
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 10)
+            return
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.text = "Speech recognition is unavailable on this device."
+            status.text = "Speech recognition is unavailable on this device. Check your speech service."
             return
         }
         recognizer?.destroy()
@@ -52,10 +61,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onReadyForSpeech(params: Bundle?) { status.text = "Listening…" }
                 override fun onResults(results: Bundle?) {
                     val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    status.text = if (heard.isBlank()) "I didn't catch that." else "You said: $heard"
-                    if (heard.isNotBlank()) respond(heard)
+                    if (heard.isBlank()) {
+                        status.text = "I didn't catch that. Please try again."
+                    } else {
+                        status.text = "You said: $heard"
+                        respond(heard)
+                    }
                 }
-                override fun onError(error: Int) { status.text = "Speech input error ($error). Please try again." }
+                override fun onError(error: Int) {
+                    status.text = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that. Please try again."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is missing."
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech service network error. Check your connection or offline speech settings."
+                        else -> "Speech input error ($error). Please try again."
+                    }
+                }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
@@ -72,17 +92,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun respond(text: String) {
-        val answer = when {
-            text.contains("hello", true) || text.contains("hi", true) -> "Hello. I'm Jarvis, ready to help."
-            text.contains("time", true) -> "You can check the time in your device status bar."
-            else -> "I heard you say: $text. More assistant features will be added next."
-        }
+        val answer = commandRouter.reply(text)
         status.text = answer
         tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
     }
 
     override fun onInit(statusCode: Int) {
-        if (statusCode == TextToSpeech.SUCCESS) tts?.language = Locale.getDefault()
+        if (statusCode == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale.getDefault())
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                status.text = "Your device's selected text-to-speech language is unavailable."
+            }
+        }
     }
 
     override fun onDestroy() {

@@ -1,0 +1,6 @@
+name = "jarvis-cloud-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[vars]
+# Set AI_API_URL and AI_MODEL in Cloudflare Worker settings.

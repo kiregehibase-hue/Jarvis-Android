@@ -7,6 +7,12 @@ import android.net.Uri
 import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import java.net.HttpURLConnection
+import java.net.URL
+import java.io.OutputStreamWriter
+import org.json.JSONObject
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -111,9 +117,52 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             else -> null
         }
-        val answer = actionMessage ?: commandRouter.reply(text)
-        status.text = answer
-        tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+        if (actionMessage == null) {
+            askCloud(text)
+        } else {
+            status.text = actionMessage
+            tts?.speak(actionMessage, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+        }
+    }
+
+    private fun askCloud(message: String) {
+        // Replace with the deployed Cloudflare Worker URL ending in /chat.
+        val endpoint = "https://YOUR-WORKER.workers.dev/chat"
+        if (endpoint.contains("YOUR-WORKER")) {
+            val answer = commandRouter.reply(message) + " Cloud AI is not configured yet."
+            status.text = answer
+            tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+            return
+        }
+        status.text = "Thinking…"
+        Thread {
+            var answer = "I couldn't reach cloud AI. Please check your connection and setup."
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(JSONObject().put("message", message).toString())
+                }
+                val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                val response = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(response)
+                answer = json.optString("answer").ifBlank { json.optString("error", answer) }
+            } catch (_: Exception) {
+                // Keep a friendly fallback; do not expose network/provider details.
+            } finally {
+                connection?.disconnect()
+            }
+            Handler(Looper.getMainLooper()).post {
+                status.text = answer
+                tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+            }
+        }.start()
     }
 
     private fun openIntent(intent: Intent, successMessage: String): String {

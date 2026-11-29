@@ -1,26 +1,31 @@
-# Jarvis Cloud AI Proxy
+# Jarvis Cloud AI Proxy — free Groq setup
 
-This Worker is a small server-side proxy for an OpenAI-compatible chat-completions API. It keeps the provider API key out of the Android APK.
+This Worker proxies Jarvis requests to Groq's OpenAI-compatible chat API. The Groq free tier has model-specific limits; it is not unlimited and can change. Confirm your account's current limits in GroqCloud.
 
-## Configure
+## 1. Create a Groq API key
 
-1. Install Node.js and Wrangler on your computer: `npm install -g wrangler`.
-2. From this folder, run `wrangler login`.
-3. Set the provider endpoint and model in Cloudflare Worker settings as variables:
-   - `AI_API_URL`: the provider's HTTPS chat-completions endpoint
-   - `AI_MODEL`: exact model identifier supported by your provider
-4. Add the key as a secret: `wrangler secret put AI_API_KEY`.
-5. Deploy: `wrangler deploy`.
-6. Test with a POST request to `https://<worker-name>.<account>.workers.dev/chat` using JSON `{"message":"Say hello"}`.
+1. Create/sign in to a GroqCloud account at https://console.groq.com/.
+2. Create an API key.
+3. Keep the key private. Do not put it in Android code, GitHub, or this file.
 
-Do not commit API keys. The Android app must call this Worker URL, not the provider endpoint directly.
+## 2. Deploy the proxy
 
-## Android integration status
+1. Install Node.js, then run `npm install -g wrangler`.
+2. From this directory, run `wrangler login`.
+3. Add the key as a Worker secret: `wrangler secret put AI_API_KEY` and paste the Groq key when prompted.
+4. Deploy: `wrangler deploy`.
+5. Your endpoint will be `https://<worker-name>.<account>.workers.dev/chat`.
 
-The Worker is a deployable starter, but the Android app is not yet wired to it. Once you have deployed it and selected a provider, configure the app's endpoint and add HTTPS request handling. The current app continues to use its local command router.
+The `wrangler.toml` defaults use Groq's documented endpoint and the `openai/gpt-oss-120b` model. Confirm that model is available to your account before relying on it.
 
-## Security notes
+## 3. Point the Android app to the Worker
 
-- Add authentication/rate limiting before sharing the endpoint publicly; this starter endpoint is not user-authenticated.
-- Provider requests may be subject to that provider's privacy policy and free-tier limits.
-- The proxy does not execute Android device actions; those require explicit app-side skills and permissions.
+In `app/src/main/java/com/kirege/jarvis/MainActivity.kt`, replace
+`https://YOUR-WORKER.workers.dev/chat` with your actual Worker URL, then build a new APK through GitHub Actions.
+
+## Important
+
+- Free access is subject to provider rate limits, availability, and policy changes.
+- The Worker starter currently has no user authentication or rate limiting. Do not share its URL publicly until you add protections.
+- Voice transcripts are sent to the configured provider for AI responses. Avoid sending passwords, financial details, or other sensitive information.
+- Cloud AI answers text; it does not itself execute Android actions. Phone skills must be implemented and permissioned in the app.

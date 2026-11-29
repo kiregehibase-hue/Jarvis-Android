@@ -1,31 +1,38 @@
-# Jarvis Cloud AI Proxy — free Groq setup
+# Jarvis Cloud AI Proxy — FreeLLMAPI setup
 
-This Worker proxies Jarvis requests to Groq's OpenAI-compatible chat API. The Groq free tier has model-specific limits; it is not unlimited and can change. Confirm your account's current limits in GroqCloud.
+This Worker forwards Jarvis requests to a FreeLLMAPI OpenAI-compatible endpoint. FreeLLMAPI is a separate router that must be running and configured with provider keys before Jarvis can use it.
 
-## 1. Create a Groq API key
+## 1. Run FreeLLMAPI
 
-1. Create/sign in to a GroqCloud account at https://console.groq.com/.
-2. Create an API key.
-3. Keep the key private. Do not put it in Android code, GitHub, or this file.
+Follow the upstream install guide: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/01-install.md
 
-## 2. Deploy the proxy
+Recommended Windows path: install Docker Desktop, then use the upstream Docker Compose instructions. FreeLLMAPI's dashboard/API is normally at `http://localhost:3001`. In its dashboard, add provider API keys, enable models, and copy the unified API key from the Keys page.
 
-1. Install Node.js, then run `npm install -g wrangler`.
-2. From this directory, run `wrangler login`.
-3. Add the key as a Worker secret: `wrangler secret put AI_API_KEY` and paste the Groq key when prompted.
-4. Deploy: `wrangler deploy`.
-5. Your endpoint will be `https://<worker-name>.<account>.workers.dev/chat`.
+**Important:** localhost on your laptop is not reachable by the Cloudflare Worker or your phone. The Worker needs a reachable HTTPS endpoint for FreeLLMAPI. Do not expose port 3001 directly to the public internet. Use a secured HTTPS reverse proxy/tunnel with access controls, or host FreeLLMAPI on a server you control. Configure the public base URL accordingly.
 
-The `wrangler.toml` defaults use Groq's documented endpoint and the `openai/gpt-oss-120b` model. Confirm that model is available to your account before relying on it.
+Upstream API reference: https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/api/01-rest-api.md
 
-## 3. Point the Android app to the Worker
+## 2. Configure and deploy this Worker
 
-In `app/src/main/java/com/kirege/jarvis/MainActivity.kt`, replace
-`https://YOUR-WORKER.workers.dev/chat` with your actual Worker URL, then build a new APK through GitHub Actions.
+From this directory:
 
-## Important
+1. Install Node.js and Wrangler: `npm install -g wrangler`
+2. Sign in: `wrangler login`
+3. Set the FreeLLMAPI unified key as a Worker secret: `wrangler secret put AI_API_KEY`
+4. Set `AI_API_URL` to your reachable FreeLLMAPI URL ending in `/v1/chat/completions`. Set `AI_MODEL` to `auto` (or a model/profile supported by your router). You can set vars in `wrangler.toml` or with Wrangler.
+5. Deploy: `wrangler deploy`
+6. The Worker endpoint will be `https://<worker-name>.<account>.workers.dev/chat`.
 
-- Free access is subject to provider rate limits, availability, and policy changes.
-- The Worker starter currently has no user authentication or rate limiting. Do not share its URL publicly until you add protections.
-- Voice transcripts are sent to the configured provider for AI responses. Avoid sending passwords, financial details, or other sensitive information.
-- Cloud AI answers text; it does not itself execute Android actions. Phone skills must be implemented and permissioned in the app.
+The key belongs in Worker secrets only—never in Android source or a public repository.
+
+## 3. Configure Android
+
+In `app/src/main/java/com/kirege/jarvis/MainActivity.kt`, replace `https://YOUR-WORKER.workers.dev/chat` with your deployed Worker URL, then build a debug APK through GitHub Actions and install it on your phone.
+
+## Security and limitations
+
+- This Worker currently has no caller authentication or rate limiting. Anyone who learns its URL could consume your upstream quota. Add access controls/rate limits before sharing it.
+- Free provider tiers are subject to changing quotas, availability, and provider terms.
+- Voice transcripts are sent to your FreeLLMAPI instance and its selected upstream provider. Avoid sending passwords or sensitive information.
+- The LLM generates text; it does not execute Android actions. Device skills must be implemented and permissioned in the app.
+- A Worker deployment and a reachable FreeLLMAPI HTTPS endpoint are required for end-to-end testing. Neither is created automatically by a GitHub code change.

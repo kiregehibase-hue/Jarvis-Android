@@ -46,14 +46,21 @@ API keys are encrypted using Android Keystore AES-GCM and stored in app-private 
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting and credential-handling guidance.
 
-Before release, complete the [Physical Device Acceptance Checklist](docs/DEVICE_TEST_CHECKLIST.md) and follow the [release signing guide](docs/RELEASE_SIGNING.md). CI release APKs are unsigned.\n\n## Build\n
+Before release, complete the [Physical Device Acceptance Checklist](docs/DEVICE_TEST_CHECKLIST.md) and follow the [release signing guide](docs/RELEASE_SIGNING.md). CI release APKs are unsigned.
+
+## Build
+
 Open this project in Android Studio, allow Gradle sync, then run the `app` configuration on an Android device or emulator. The project targets a modern Android SDK; Android Studio may prompt you to install the required SDK components.
 
 ## Safety
 
 Jarvis should ask for confirmation before sensitive actions such as sending messages, making calls, deleting files, changing security settings, or sharing location. Device-control features will be added incrementally and documented with their required permissions.
 
-## Current agent/task limitations\n\nThe Agents & Tasks screen persists specialist profiles and task state across app restarts. A user can explicitly run the next queued task through the configured AI provider and store its text result. This is not yet a tool-using coding agent: it cannot inspect or change a repository, run tests, browse, deploy, or perform external actions. Those capabilities require a separately secured companion/runner integration.\n\n## Planned features
+## Current agent/task limitations
+
+The Agents & Tasks screen persists specialist profiles and task state across app restarts. A user can explicitly run the next queued task through the configured AI provider and store its text result. This is not yet a tool-using coding agent: it cannot inspect or change a repository, run tests, browse, deploy, or perform external actions. Those capabilities require a separately secured companion/runner integration.
+
+## Planned features
 
 The [Self-improvement and Side-Hustle Assistant](docs/SELF_IMPROVEMENT_AND_SIDE_HUSTLE.md) specification describes a user-approved improvement workflow and a side-hustle planner. It is a design document, not implemented functionality.
 

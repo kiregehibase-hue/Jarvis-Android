@@ -44,6 +44,7 @@ class OpenAiCompatibleClient {
         }
         val connection = URL(config.baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
         try {
+            connection.instanceFollowRedirects = false
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
             connection.readTimeout = 60000

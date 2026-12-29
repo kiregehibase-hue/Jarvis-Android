@@ -74,7 +74,7 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
         require(cleanTitle.isNotEmpty()) { "Task title cannot be blank" }
         require(cleanTitle.length <= 120) { "Task title must be 120 characters or fewer" }
         require(cleanInstructions.isNotEmpty()) { "Task instructions cannot be blank" }
-        require(cleanInstructions.length <= MAX_INSTRUCTIONS_CHARS) { "Task instructions must be 10,000 characters or fewer" }
+        require(cleanInstructions.length <= MAX_INSTRUCTIONS_CHARS) { "Task instructions must be 5,000 characters or fewer" }
         val task = Task(nextTaskId++, agent.id, cleanTitle, cleanInstructions)
         tasks[task.id] = task
         persist()
@@ -134,9 +134,9 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
     }
 
     companion object {
-        private const val MAX_TASKS = 50
-        private const val MAX_INSTRUCTIONS_CHARS = 10_000
-        private const val MAX_RESULT_CHARS = 50_000
+        private const val MAX_TASKS = 25
+        private const val MAX_INSTRUCTIONS_CHARS = 5_000
+        private const val MAX_RESULT_CHARS = 10_000
     }
 }
 

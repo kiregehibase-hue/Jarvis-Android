@@ -18,6 +18,10 @@ class CommandRouter(
         return when {
             command == "hello" || command == "hi" || command.startsWith("hello ") ->
                 "Hello. I'm Jarvis, ready to help."
+            command == "help" || command == "what can you do" ->
+                "I can greet you, tell you the current time or date, and open supported phone settings. More skills are being added."
+            command == "who are you" || command == "what is your name" ->
+                "I'm Jarvis, your on-device Android assistant."
             command.contains("what time") || command == "time" || command.contains("current time") ->
                 "It is " + nowTime().format(DateTimeFormatter.ofPattern("h:mm a", locale)) + "."
             command.contains("what date") || command == "date" || command.contains("today's date") ->

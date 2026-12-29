@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 /** User-controlled, text-only AI task runner. It does not access files or perform external actions. */
 class AgentDashboardActivity : Activity() {
     private lateinit var manager: AgentManager
+    private lateinit var persistence: SharedPreferencesAgentPersistence
     private lateinit var agentName: EditText
     private lateinit var agentType: Spinner
     private lateinit var agentPicker: Spinner
@@ -33,7 +34,11 @@ class AgentDashboardActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        manager = AgentManager(SharedPreferencesAgentPersistence(this))
+        persistence = SharedPreferencesAgentPersistence(this)
+        manager = AgentManager(persistence)
+        if (persistence.hasUnreadableState) {
+            Toast.makeText(this, "Saved agent data could not be read. Existing encrypted data is preserved; do not clear app storage.", Toast.LENGTH_LONG).show()
+        }
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

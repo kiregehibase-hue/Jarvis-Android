@@ -1,10 +1,10 @@
 package com.kirege.jarvis
 
 /**
- * Local agent/task registry. This manages agent definitions and task state; it does not
- * execute code or call an LLM. Execution is delegated to a separately configured runner.
+ * Local agent/task registry. Tasks can be persisted, but they are not executed by this
+ * registry. A configured runner must explicitly perform a task and report its result.
  */
-class AgentManager {
+class AgentManager(private val persistence: AgentStatePersistence? = null) {
     enum class AgentType { WEB_DEVELOPER, ANDROID_DEVELOPER, BACKEND_DEVELOPER, QA_TESTER, RESEARCHER }
     enum class TaskStatus { QUEUED, RUNNING, WAITING_FOR_APPROVAL, COMPLETED, FAILED, CANCELLED }
 
@@ -20,13 +20,27 @@ class AgentManager {
         val agentId: Long,
         val title: String,
         val instructions: String,
-        val status: TaskStatus = TaskStatus.QUEUED
+        val status: TaskStatus = TaskStatus.QUEUED,
+        val result: String? = null
+    )
+
+    data class Snapshot(
+        val agents: List<Agent> = emptyList(),
+        val tasks: List<Task> = emptyList()
     )
 
     private val agents = linkedMapOf<Long, Agent>()
     private val tasks = linkedMapOf<Long, Task>()
     private var nextAgentId = 1L
     private var nextTaskId = 1L
+
+    init {
+        val saved = persistence?.load() ?: Snapshot()
+        saved.agents.forEach { agents[it.id] = it }
+        saved.tasks.filter { it.agentId in agents }.forEach { tasks[it.id] = it }
+        nextAgentId = (agents.keys.maxOrNull() ?: 0L) + 1L
+        nextTaskId = (tasks.keys.maxOrNull() ?: 0L) + 1L
+    }
 
     @Synchronized
     fun createAgent(name: String, type: AgentType): Agent {
@@ -35,6 +49,7 @@ class AgentManager {
         require(cleanName.length <= 60) { "Agent name must be 60 characters or fewer" }
         val agent = Agent(nextAgentId++, cleanName, type)
         agents[agent.id] = agent
+        persist()
         return agent
     }
 
@@ -50,8 +65,10 @@ class AgentManager {
         require(cleanTitle.isNotEmpty()) { "Task title cannot be blank" }
         require(cleanTitle.length <= 120) { "Task title must be 120 characters or fewer" }
         require(cleanInstructions.isNotEmpty()) { "Task instructions cannot be blank" }
+        require(cleanInstructions.length <= 20_000) { "Task instructions must be 20,000 characters or fewer" }
         val task = Task(nextTaskId++, agent.id, cleanTitle, cleanInstructions)
         tasks[task.id] = task
+        persist()
         return task
     }
 
@@ -66,7 +83,25 @@ class AgentManager {
         }
         val updated = current.copy(status = status)
         tasks[taskId] = updated
+        persist()
         return updated
+    }
+
+    @Synchronized
+    fun completeTask(taskId: Long, result: String): Task {
+        val current = tasks[taskId] ?: throw IllegalArgumentException("Task not found")
+        require(current.status == TaskStatus.RUNNING) { "Only a running task can be completed" }
+        val cleanResult = result.trim()
+        require(cleanResult.isNotEmpty()) { "Task result cannot be blank" }
+        require(cleanResult.length <= 100_000) { "Task result is too large" }
+        val updated = current.copy(status = TaskStatus.COMPLETED, result = cleanResult)
+        tasks[taskId] = updated
+        persist()
+        return updated
+    }
+
+    private fun persist() {
+        persistence?.save(Snapshot(agents.values.toList(), tasks.values.toList()))
     }
 
     private fun allowedTransitions(status: TaskStatus): Set<TaskStatus> = when (status) {
@@ -75,4 +110,9 @@ class AgentManager {
         TaskStatus.WAITING_FOR_APPROVAL -> setOf(TaskStatus.RUNNING, TaskStatus.CANCELLED)
         TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED -> emptySet()
     }
+}
+
+interface AgentStatePersistence {
+    fun load(): AgentManager.Snapshot
+    fun save(snapshot: AgentManager.Snapshot)
 }

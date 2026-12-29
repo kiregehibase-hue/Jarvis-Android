@@ -45,8 +45,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "🎙 Speak"
             setOnClickListener { startListening() }
         }
+        val apiSettings = Button(this).apply {
+            text = "AI API Settings"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ApiSettingsActivity::class.java)) }
+        }
         layout.addView(status)
         layout.addView(button)
+        layout.addView(apiSettings)
         setContentView(layout)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 10)
@@ -126,37 +131,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun askCloud(message: String) {
-        // Replace with the deployed Cloudflare Worker URL ending in /chat.
-        val endpoint = "https://YOUR-WORKER.workers.dev/chat"
-        if (endpoint.contains("YOUR-WORKER")) {
-            val answer = commandRouter.reply(message) + " Cloud AI is not configured yet."
+        val config = try {
+            ApiConfigStore(this).load()
+        } catch (_: Exception) {
+            ApiConfig()
+        }
+        if (config.apiKey.isBlank()) {
+            val answer = commandRouter.reply(message) + " Add a compatible API key in AI API Settings to enable cloud AI."
             status.text = answer
             tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
             return
         }
-        status.text = "Thinking…"
+        status.text = "Thinking with configured AI provider…"
         Thread {
-            var answer = "I couldn't reach cloud AI. Please check your connection and setup."
-            var connection: HttpURLConnection? = null
-            try {
-                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
+            val answer = try {
+                OpenAiCompatibleClient().chat(config, message)
+            } catch (e: Exception) {
+                when (e) {
+                    is IllegalArgumentException -> e.message ?: "Check your API settings."
+                    is IllegalStateException -> e.message ?: "The AI provider could not answer."
+                    else -> "Could not reach the AI provider. Check your connection and API settings."
                 }
-                OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
-                    writer.write(JSONObject().put("message", message).toString())
-                }
-                val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-                val response = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val json = JSONObject(response)
-                answer = json.optString("answer").ifBlank { json.optString("error", answer) }
-            } catch (_: Exception) {
-                // Keep a friendly fallback; do not expose network/provider details.
-            } finally {
-                connection?.disconnect()
             }
             Handler(Looper.getMainLooper()).post {
                 status.text = answer

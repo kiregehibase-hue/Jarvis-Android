@@ -70,10 +70,11 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
         require(agent.enabled) { "Agent is disabled" }
         val cleanTitle = title.trim()
         val cleanInstructions = instructions.trim()
+        require(tasks.size < MAX_TASKS) { "Task history is full. Clear finished tasks before adding more." }
         require(cleanTitle.isNotEmpty()) { "Task title cannot be blank" }
         require(cleanTitle.length <= 120) { "Task title must be 120 characters or fewer" }
         require(cleanInstructions.isNotEmpty()) { "Task instructions cannot be blank" }
-        require(cleanInstructions.length <= 20_000) { "Task instructions must be 20,000 characters or fewer" }
+        require(cleanInstructions.length <= MAX_INSTRUCTIONS_CHARS) { "Task instructions must be 10,000 characters or fewer" }
         val task = Task(nextTaskId++, agent.id, cleanTitle, cleanInstructions)
         tasks[task.id] = task
         persist()
@@ -101,11 +102,24 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
         require(current.status == TaskStatus.RUNNING) { "Only a running task can be completed" }
         val cleanResult = result.trim()
         require(cleanResult.isNotEmpty()) { "Task result cannot be blank" }
-        require(cleanResult.length <= 100_000) { "Task result is too large" }
+        require(cleanResult.length <= MAX_RESULT_CHARS) { "Task result is too large" }
         val updated = current.copy(status = TaskStatus.COMPLETED, result = cleanResult)
         tasks[taskId] = updated
         persist()
         return updated
+    }
+
+    @Synchronized
+    fun clearFinishedTasks(): Int {
+        val before = tasks.size
+        tasks.entries.removeAll { (_, task) ->
+            task.status == TaskStatus.COMPLETED ||
+                task.status == TaskStatus.FAILED ||
+                task.status == TaskStatus.CANCELLED
+        }
+        val removed = before - tasks.size
+        if (removed > 0) persist()
+        return removed
     }
 
     private fun persist() {
@@ -117,6 +131,12 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
         TaskStatus.RUNNING -> setOf(TaskStatus.QUEUED, TaskStatus.WAITING_FOR_APPROVAL, TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED)
         TaskStatus.WAITING_FOR_APPROVAL -> setOf(TaskStatus.RUNNING, TaskStatus.CANCELLED)
         TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED -> emptySet()
+    }
+
+    companion object {
+        private const val MAX_TASKS = 50
+        private const val MAX_INSTRUCTIONS_CHARS = 10_000
+        private const val MAX_RESULT_CHARS = 50_000
     }
 }
 

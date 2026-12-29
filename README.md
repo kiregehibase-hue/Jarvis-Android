@@ -29,7 +29,7 @@ Jarvis supports local command handling without a key and three common remote API
 
 A connection-test action sends a short test prompt. Provider model names, endpoints, availability, limits, and charges remain controlled by the provider. This is not universal support for every API: custom protocols, OAuth, special signing, or proprietary request formats require another adapter.
 
-API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. Agent profiles, task instructions, statuses, and text results are stored in app-private preferences; do not put passwords or API keys in task descriptions. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
+API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. Agent profiles, task instructions, statuses, and text results are encrypted with a separate Android Keystore AES-GCM key and stored in app-private preferences. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
 
 ## Security and privacy
 

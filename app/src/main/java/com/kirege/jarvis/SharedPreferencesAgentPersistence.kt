@@ -12,7 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Stores non-secret agent/task metadata in app-private preferences. */
+/** Encrypts agent/task state with an Android Keystore key before storing it in app-private preferences. */
 class SharedPreferencesAgentPersistence(context: Context) : AgentStatePersistence {
     private val preferences = context.getSharedPreferences("jarvis_agent_state", Context.MODE_PRIVATE)
     private val keyAlias = "jarvis_agent_state_aes_gcm"

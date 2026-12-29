@@ -62,6 +62,18 @@ class AgentManagerTest {
         assertTrue(nextTask.id > task.id)
     }
 
+    @Test fun restoresInterruptedRunningTaskToQueue() {
+        val persistence = TestPersistence()
+        val first = AgentManager(persistence)
+        val agent = first.createAgent("Researcher", AgentManager.AgentType.RESEARCHER)
+        val task = first.assignTask(agent.id, "Continue research", "Finish the comparison")
+        first.updateTaskStatus(task.id, AgentManager.TaskStatus.RUNNING)
+
+        val restored = AgentManager(persistence)
+        assertEquals(AgentManager.TaskStatus.QUEUED, restored.listTasks().single().status)
+        assertEquals(AgentManager.TaskStatus.QUEUED, persistence.snapshot.tasks.single().status)
+    }
+
     @Test fun completesRunningTaskWithStoredResult() {
         val manager = AgentManager()
         val agent = manager.createAgent("Researcher", AgentManager.AgentType.RESEARCHER)

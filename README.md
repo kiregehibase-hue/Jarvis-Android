@@ -25,15 +25,20 @@ A connection-test action sends a short test prompt. Provider model names, endpoi
 
 API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
 
-## Privacy
+## Security and privacy
 
+- Android cleartext network traffic is disabled; cloud API endpoints must use HTTPS.
 - API keys are encrypted with an Android Keystore AES-GCM key and stored in app-private preferences.
 - API keys are not included in repository source or intentionally written to logs.
+- API redirects are not followed, reducing the risk of forwarding credentials to another host.
+- Android app backup is disabled to avoid exporting app-held credentials.
+- GitHub Actions use read-only repository permissions by default; third-party actions are pinned to commit SHAs in build workflows.
+- CodeQL, dependency review, Dependabot updates, and OpenSSF Scorecard workflows are included. Their results depend on GitHub Actions and repository security-feature availability.
 - API requests send the user's prompt to the configured provider; review that provider's privacy and retention terms.
-- Use HTTPS endpoints only.
-- No analytics integration is included by default.
 - Android speech recognition may be handled by the device's selected recognition service. Review its settings and use an offline language pack/provider for fully offline recognition.
 - Review Android permissions before enabling microphone or other device actions.
+
+See [SECURITY.md](SECURITY.md) for vulnerability reporting and credential-handling guidance.
 
 ## Build
 

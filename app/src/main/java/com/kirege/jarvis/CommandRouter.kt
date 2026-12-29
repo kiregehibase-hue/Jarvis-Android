@@ -19,7 +19,7 @@ class CommandRouter(
             command == "hello" || command == "hi" || command.startsWith("hello ") ->
                 "Hello. I'm Jarvis, ready to help."
             command == "help" || command == "what can you do" ->
-                "I can greet you, tell you the current time or date, and open supported phone settings. More skills are being added."
+                "I can tell you the time or date, search the web, open phone settings and apps, prepare a call or text in the system app, open navigation, and set an alarm or timer. More skills are being added."
             command == "who are you" || command == "what is your name" ->
                 "I'm Jarvis, your on-device Android assistant."
             command.contains("what time") || command == "time" || command.contains("current time") ->

@@ -4,7 +4,6 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import org.json.JSONObject
 import java.security.KeyStore
 import java.net.URL
 import javax.crypto.Cipher
@@ -32,7 +31,7 @@ class ApiConfigStore(context: Context) {
 
     fun save(baseUrl: String, model: String, apiKey: String, protocol: String = "openai") {
         val parsedUrl = try { URL(baseUrl.trim()) } catch (_: Exception) { throw IllegalArgumentException("Enter a valid HTTPS API base URL.") }
-        require(parsedUrl.protocol.equals("https", ignoreCase = true) && !parsedUrl.host.isNullOrBlank()) { "Use a valid HTTPS API endpoint." }
+        require(parsedUrl.protocol.equals("https", ignoreCase = true) && !parsedUrl.host.isNullOrBlank() && parsedUrl.userInfo == null && parsedUrl.query == null && parsedUrl.ref == null) { "Use a valid HTTPS API base URL without embedded credentials, query strings, or fragments." }
         require(model.isNotBlank()) { "Model name cannot be blank." }
         require(protocol.trim().lowercase() in setOf("openai", "anthropic", "gemini")) {
             "API format must be openai, anthropic, or gemini."

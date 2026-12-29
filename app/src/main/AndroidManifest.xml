@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Jarvis" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".ApiSettingsActivity" android:exported="false" />
+        <activity android:name=".AgentDashboardActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

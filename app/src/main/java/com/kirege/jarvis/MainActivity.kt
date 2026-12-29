@@ -19,6 +19,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
@@ -30,6 +31,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private lateinit var status: TextView
+    private lateinit var messageInput: EditText
     private val commandRouter = CommandRouter()
     private val apiExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var apiRequest: Future<*>? = null
@@ -54,8 +56,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "AI API Settings"
             setOnClickListener { startActivity(Intent(this@MainActivity, ApiSettingsActivity::class.java)) }
         }
+        messageInput = EditText(this).apply {
+            hint = "Type a message or command"
+            minLines = 1
+            maxLines = 4
+            setSingleLine(false)
+        }
+        val send = Button(this).apply {
+            text = "Send"
+            setOnClickListener {
+                val message = messageInput.text.toString().trim()
+                if (message.isBlank()) {
+                    status.text = "Type a message or command first."
+                } else {
+                    messageInput.setText("")
+                    respond(message)
+                }
+            }
+        }
         layout.addView(status)
         layout.addView(button)
+        layout.addView(messageInput)
+        layout.addView(send)
         layout.addView(apiSettings)
         val agents = Button(this).apply {
             text = "Agents & Tasks"

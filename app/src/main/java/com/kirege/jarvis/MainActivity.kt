@@ -175,11 +175,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             else -> null
         }
-        if (actionMessage == null) {
-            askCloud(text)
-        } else {
+        if (actionMessage != null) {
             status.text = actionMessage
             tts?.speak(actionMessage, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
+            return
+        }
+        val localReply = commandRouter.reply(text)
+        if (localReply.startsWith("I heard you say:")) {
+            askCloud(text)
+        } else {
+            status.text = localReply
+            tts?.speak(localReply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
         }
     }
 

@@ -38,7 +38,7 @@ class ApiSettingsActivity : Activity() {
             textSize = 22f
         })
         page.addView(TextView(this).apply {
-            text = "Choose protocol openai, anthropic, or gemini. Enter the matching HTTPS base URL and model name from your provider."
+            text = "Choose protocol openai, anthropic, or gemini. Enter the matching HTTPS base URL and model name from your provider. Testing sends a short prompt and may incur provider usage charges."
             textSize = 14f
         })
         endpoint = field("Base URL", config.baseUrl)

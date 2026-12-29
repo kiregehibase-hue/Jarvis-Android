@@ -93,7 +93,9 @@ class SharedPreferencesAgentPersistence(context: Context) : AgentStatePersistenc
         }
         root.put("agents", agents)
         root.put("tasks", tasks)
-        preferences.edit().putString("snapshot_ciphertext", encrypt(root.toString())).apply()
+        check(preferences.edit().putString("snapshot_ciphertext", encrypt(root.toString())).commit()) {
+            "Could not persist encrypted agent state."
+        }
     }
 
     private fun secretKey(): SecretKey {

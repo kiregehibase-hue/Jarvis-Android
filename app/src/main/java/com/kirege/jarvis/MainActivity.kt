@@ -22,12 +22,17 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private lateinit var status: TextView
     private val commandRouter = CommandRouter()
+    private val apiExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var apiRequest: Future<*>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,7 +110,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
             }
-            speech.startListening(intent)
+            try {
+                speech.startListening(intent)
+            } catch (_: Exception) {
+                status.text = "Could not start speech recognition. Check microphone permission and speech services."
+                recognizer?.destroy()
+                recognizer = null
+            }
         }
     }
 
@@ -148,7 +159,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         status.text = "Thinking with configured AI provider…"
-        Thread {
+        apiRequest?.cancel(true)
+        apiRequest = apiExecutor.submit {
             val answer = try {
                 OpenAiCompatibleClient().chat(config, message)
             } catch (e: Exception) {
@@ -159,10 +171,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }
             Handler(Looper.getMainLooper()).post {
+                if (isFinishing || isDestroyed) return@post
                 status.text = answer
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "jarvis-response")
             }
-        }.start()
+        }
     }
 
     private fun openIntent(intent: Intent, successMessage: String): String {
@@ -185,6 +198,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        apiRequest?.cancel(true)
+        apiExecutor.shutdownNow()
         recognizer?.destroy()
         tts?.shutdown()
         super.onDestroy()

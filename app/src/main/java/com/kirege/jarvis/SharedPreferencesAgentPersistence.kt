@@ -16,10 +16,15 @@ import org.json.JSONObject
 class SharedPreferencesAgentPersistence(context: Context) : AgentStatePersistence {
     private val preferences = context.getSharedPreferences("jarvis_agent_state", Context.MODE_PRIVATE)
     private val keyAlias = "jarvis_agent_state_aes_gcm"
+    var hasUnreadableState: Boolean = false
+        private set
 
     override fun load(): AgentManager.Snapshot {
         val encrypted = preferences.getString("snapshot_ciphertext", null) ?: return AgentManager.Snapshot()
-        val raw = try { decrypt(encrypted) } catch (_: Exception) { return AgentManager.Snapshot() }
+        val raw = try { decrypt(encrypted) } catch (_: Exception) {
+            hasUnreadableState = true
+            return AgentManager.Snapshot()
+        }
         return try {
             val root = JSONObject(raw)
             val agents = mutableListOf<AgentManager.Agent>()
@@ -57,11 +62,15 @@ class SharedPreferencesAgentPersistence(context: Context) : AgentStatePersistenc
             }
             AgentManager.Snapshot(agents, tasks)
         } catch (_: Exception) {
+            hasUnreadableState = true
             AgentManager.Snapshot()
         }
     }
 
     override fun save(snapshot: AgentManager.Snapshot) {
+        check(!hasUnreadableState) {
+            "Saved agent data could not be decrypted or read. Existing data is being preserved; do not clear app storage unless you accept losing it."
+        }
         val root = JSONObject()
         val agents = JSONArray()
         snapshot.agents.forEach { agent ->

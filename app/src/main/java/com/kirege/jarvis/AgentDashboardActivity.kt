@@ -29,6 +29,7 @@ class AgentDashboardActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var agentIds: List<Long> = emptyList()
     @Volatile private var taskRunning = false
+    @Volatile private var activeTaskId: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -151,6 +152,7 @@ class AgentDashboardActivity : Activity() {
             return
         }
         taskRunning = true
+        activeTaskId = task.id
         manager.updateTaskStatus(task.id, AgentManager.TaskStatus.RUNNING)
         refreshDashboard()
         taskOutput.text = "Running task #${task.id} with the configured provider…"
@@ -173,6 +175,7 @@ class AgentDashboardActivity : Activity() {
             }
             mainHandler.post {
                 taskRunning = false
+                activeTaskId = null
                 if (isFinishing || isDestroyed) return@post
                 try {
                     if (answer.startsWith("Task failed:")) {
@@ -223,6 +226,10 @@ class AgentDashboardActivity : Activity() {
     }
 
     override fun onDestroy() {
+        activeTaskId?.let { taskId ->
+            try { manager.updateTaskStatus(taskId, AgentManager.TaskStatus.QUEUED) } catch (_: Exception) { }
+        }
+        activeTaskId = null
         executor.shutdownNow()
         super.onDestroy()
     }

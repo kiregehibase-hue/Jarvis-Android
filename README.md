@@ -16,12 +16,14 @@ New to Android development? Follow the [Beginner Setup & Troubleshooting Guide](
 
 ## Optional AI API configuration
 
-Jarvis supports local command handling without a key and an optional OpenAI-compatible chat API. In the app, open **AI API Settings** and configure:
-- HTTPS base URL (for example, `https://api.openai.com/v1`)
-- Provider model name
-- Your API key
+Jarvis supports local command handling without a key and three common remote API formats. Open **AI API Settings** and configure the provider's HTTPS base URL, model name, protocol, and API key:
+- `openai`: OpenAI-compatible Chat Completions using Bearer authentication.
+- `anthropic`: Anthropic Messages API using `x-api-key` and the required version header.
+- `gemini`: Google Gemini generateContent API using the `x-goog-api-key` header.
 
-The current generic adapter expects `POST /chat/completions`, Bearer-key authentication, and the standard OpenAI-compatible `choices[0].message.content` response. It does not mean every API key or provider protocol is interchangeable. Providers using other request formats, OAuth, custom headers, or non-compatible APIs need a dedicated adapter. Provider/model availability and charges are controlled by the provider.
+A connection-test action sends a short test prompt. Provider model names, endpoints, availability, limits, and charges remain controlled by the provider. This is not universal support for every API: custom protocols, OAuth, special signing, or proprietary request formats require another adapter.
+
+API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
 
 ## Privacy
 

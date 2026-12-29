@@ -4,7 +4,7 @@ A privacy-first Android voice assistant with local command handling and optional
 
 ## Current status
 
-This repository is being built in stages. The starter app provides a local assistant interface, Android speech input where supported, and Android text-to-speech. Speech recognition and voice availability depend on the speech services and language packs installed on your device; some Android providers may use network services.
+This repository is being built in stages. The app provides a local assistant interface, Android speech input where supported, Android text-to-speech, optional remote AI chat, and a persistent specialist/task dashboard. The current task runner is text-only and requires the user to tap Run; it does not yet access workspaces, edit files, execute commands, or run unattended coding agents. Speech recognition and voice availability depend on the speech services and language packs installed on your device; some Android providers may use network services.
 
 ## Master roadmap
 
@@ -23,7 +23,7 @@ Jarvis supports local command handling without a key and three common remote API
 
 A connection-test action sends a short test prompt. Provider model names, endpoints, availability, limits, and charges remain controlled by the provider. This is not universal support for every API: custom protocols, OAuth, special signing, or proprietary request formats require another adapter.
 
-API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
+API keys are encrypted using Android Keystore AES-GCM and stored in app-private preferences. Agent profiles, task instructions, statuses, and text results are stored in app-private preferences; do not put passwords or API keys in task descriptions. They are not committed to the repository. Prompts are sent to the selected provider when remote mode is used; review the provider's privacy and retention terms.
 
 ## Security and privacy
 
@@ -48,6 +48,6 @@ Open this project in Android Studio, allow Gradle sync, then run the `app` confi
 
 Jarvis should ask for confirmation before sensitive actions such as sending messages, making calls, deleting files, changing security settings, or sharing location. Device-control features will be added incrementally and documented with their required permissions.
 
-## Planned features
+## Current agent/task limitations\n\nThe Agents & Tasks screen persists specialist profiles and task state across app restarts. A user can explicitly run the next queued task through the configured AI provider and store its text result. This is not yet a tool-using coding agent: it cannot inspect or change a repository, run tests, browse, deploy, or perform external actions. Those capabilities require a separately secured companion/runner integration.\n\n## Planned features
 
 The [Self-improvement and Side-Hustle Assistant](docs/SELF_IMPROVEMENT_AND_SIDE_HUSTLE.md) specification describes a user-approved improvement workflow and a side-hustle planner. It is a design document, not implemented functionality.

@@ -14,6 +14,7 @@ class ApiSettingsActivity : Activity() {
     private lateinit var endpoint: EditText
     private lateinit var model: EditText
     private lateinit var key: EditText
+    private lateinit var protocol: EditText
     private lateinit var store: ApiConfigStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,12 +30,12 @@ class ApiSettingsActivity : Activity() {
             textSize = 22f
         })
         page.addView(TextView(this).apply {
-            text = "Use an HTTPS endpoint that supports POST /chat/completions and Bearer API-key authentication. Different providers may require their own adapter."
+            text = "Choose a protocol: openai, anthropic, or gemini. Use the matching HTTPS API base URL and model name from your provider."
             textSize = 14f
         })
         endpoint = field("Base URL", config.baseUrl)
         model = field("Model name", config.model)
-        key = field("API key (leave blank to keep the saved key)", "").apply {
+        protocol = field("API format: openai / anthropic / gemini", config.protocol)\n        key = field("API key (leave blank to keep the saved key)", "").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         page.addView(endpoint)
@@ -44,7 +45,7 @@ class ApiSettingsActivity : Activity() {
             text = "Save API settings"
             setOnClickListener {
                 try {
-                    store.save(endpoint.text.toString(), model.text.toString(), key.text.toString())
+                    store.save(endpoint.text.toString(), model.text.toString(), key.text.toString(), protocol.text.toString())
                     key.setText("")
                     Toast.makeText(this@ApiSettingsActivity, "API settings saved securely.", Toast.LENGTH_SHORT).show()
                     finish()

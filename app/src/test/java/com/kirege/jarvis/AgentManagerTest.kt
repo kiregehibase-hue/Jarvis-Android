@@ -74,6 +74,18 @@ class AgentManagerTest {
         assertEquals(AgentManager.TaskStatus.QUEUED, persistence.snapshot.tasks.single().status)
     }
 
+    @Test fun clearsOnlyFinishedTasks() {
+        val manager = AgentManager()
+        val agent = manager.createAgent("QA", AgentManager.AgentType.QA_TESTER)
+        val completed = manager.assignTask(agent.id, "Completed", "Finished work")
+        manager.updateTaskStatus(completed.id, AgentManager.TaskStatus.RUNNING)
+        manager.completeTask(completed.id, "Done")
+        val queued = manager.assignTask(agent.id, "Queued", "Pending work")
+
+        assertEquals(1, manager.clearFinishedTasks())
+        assertEquals(listOf(queued), manager.listTasks())
+    }
+
     @Test fun completesRunningTaskWithStoredResult() {
         val manager = AgentManager()
         val agent = manager.createAgent("Researcher", AgentManager.AgentType.RESEARCHER)

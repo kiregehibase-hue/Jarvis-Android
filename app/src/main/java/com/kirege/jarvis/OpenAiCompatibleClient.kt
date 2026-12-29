@@ -9,7 +9,23 @@ import org.json.JSONObject
 class OpenAiCompatibleClient {
     fun chat(config: ApiConfig, message: String): String {
         require(config.apiKey.isNotBlank()) { "Add an API key in Jarvis API Settings." }
-        require(config.baseUrl.startsWith("https://", ignoreCase = true)) { "API endpoint must use HTTPS." }
+        val base = try { URL(config.baseUrl.trim()) } catch (_: Exception) {
+            throw IllegalArgumentException("Enter a valid HTTPS API base URL.")
+        }
+        require(
+            base.protocol.equals("https", ignoreCase = true) &&
+                !base.host.isNullOrBlank() &&
+                base.userInfo == null &&
+                base.query == null &&
+                base.ref == null
+        ) { "Use a valid HTTPS API base URL without embedded credentials, query strings, or fragments." }
+        require(config.model.isNotBlank() && config.model.length <= 200) {
+            "Enter a valid model name (1–200 characters)."
+        }
+        require(message.isNotBlank() && message.length <= MAX_PROMPT_CHARS) {
+            "Message must contain 1–100,000 characters."
+        }
+
         val protocol = config.protocol.lowercase()
         val (path, body, headers, extractor) = when (protocol) {
             "openai" -> Quad(
@@ -42,21 +58,34 @@ class OpenAiCompatibleClient {
             )
             else -> throw IllegalArgumentException("Choose OpenAI-compatible, Anthropic, or Gemini API format.")
         }
-        val connection = URL(config.baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
+        val connection = URL(base.toExternalForm().trimEnd('/') + path).openConnection() as HttpURLConnection
         try {
             connection.instanceFollowRedirects = false
+            connection.useCaches = false
             connection.requestMethod = "POST"
             connection.connectTimeout = 15000
             connection.readTimeout = 60000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Accept", "application/json")
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
                 throw IllegalStateException("AI provider returned HTTP $code. Check provider, model, endpoint and key.")
+            }
+            val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val buffer = CharArray(8192)
+                val result = StringBuilder()
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    if (result.length + count > MAX_RESPONSE_CHARS) {
+                        throw IllegalStateException("AI provider response exceeded the 1 MB safety limit.")
+                    }
+                    result.append(buffer, 0, count)
+                }
+                result.toString()
             }
             val answer = extractor(JSONObject(response))
             return answer.takeIf { it.isNotBlank() }
@@ -72,4 +101,9 @@ class OpenAiCompatibleClient {
         val headers: Map<String, String>,
         val extract: (JSONObject) -> String
     )
+
+    companion object {
+        private const val MAX_PROMPT_CHARS = 100_000
+        private const val MAX_RESPONSE_CHARS = 1_048_576
+    }
 }

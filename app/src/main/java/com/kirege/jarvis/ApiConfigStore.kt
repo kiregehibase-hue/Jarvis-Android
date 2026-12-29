@@ -14,7 +14,8 @@ import javax.crypto.spec.GCMParameterSpec
 data class ApiConfig(
     val baseUrl: String = "https://api.openai.com/v1",
     val model: String = "gpt-4o-mini",
-    val apiKey: String = ""
+    val apiKey: String = "",
+    val protocol: String = "openai"
 )
 
 class ApiConfigStore(context: Context) {
@@ -24,15 +25,17 @@ class ApiConfigStore(context: Context) {
     fun load(): ApiConfig = ApiConfig(
         baseUrl = prefs.getString("base_url", "https://api.openai.com/v1") ?: "https://api.openai.com/v1",
         model = prefs.getString("model", "gpt-4o-mini") ?: "gpt-4o-mini",
-        apiKey = decrypt(prefs.getString("api_key_ciphertext", null))
+        apiKey = decrypt(prefs.getString("api_key_ciphertext", null)),
+        protocol = prefs.getString("protocol", "openai") ?: "openai"
     )
 
-    fun save(baseUrl: String, model: String, apiKey: String) {
+    fun save(baseUrl: String, model: String, apiKey: String, protocol: String = "openai") {
         require(baseUrl.startsWith("https://", ignoreCase = true)) { "Use an HTTPS API endpoint." }
         require(model.isNotBlank()) { "Model name cannot be blank." }
         val editor = prefs.edit()
             .putString("base_url", baseUrl.trim().trimEnd('/'))
             .putString("model", model.trim())
+            .putString("protocol", protocol.trim().lowercase())
         if (apiKey.isNotBlank()) editor.putString("api_key_ciphertext", encrypt(apiKey.trim()))
         editor.apply()
     }

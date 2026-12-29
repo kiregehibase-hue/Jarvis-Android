@@ -2,7 +2,7 @@ name: Android validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, "development/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -194,7 +194,7 @@ class AgentDashboardActivity : Activity() {
                     if (answer.startsWith("Task failed:")) {
                         manager.updateTaskStatus(task.id, AgentManager.TaskStatus.FAILED)
                     } else {
-                        manager.completeTask(task.id, answer)
+                        manager.completeTask(task.id, answer.take(50_000))
                     }
                 } catch (_: Exception) { }
                 taskOutput.text = "Task #${task.id}\n$answer"

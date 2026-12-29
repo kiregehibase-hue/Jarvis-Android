@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.ExecutorService
@@ -80,7 +81,7 @@ class ApiSettingsActivity : Activity() {
             text = "Back"
             setOnClickListener { finish() }
         })
-        setContentView(page)
+        setContentView(ScrollView(this).apply { addView(page) })
     }
 
     private fun testConnection() {

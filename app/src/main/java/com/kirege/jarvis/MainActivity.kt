@@ -52,6 +52,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         layout.addView(status)
         layout.addView(button)
         layout.addView(apiSettings)
+        val agents = Button(this).apply {
+            text = "Agents & Tasks"
+            setOnClickListener { startActivity(Intent(this@MainActivity, AgentDashboardActivity::class.java)) }
+        }
+        layout.addView(agents)
         setContentView(layout)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 10)

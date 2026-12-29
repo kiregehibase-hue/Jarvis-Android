@@ -56,3 +56,6 @@ Jarvis should ask for confirmation before sensitive actions such as sending mess
 ## Current agent/task limitations\n\nThe Agents & Tasks screen persists specialist profiles and task state across app restarts. A user can explicitly run the next queued task through the configured AI provider and store its text result. This is not yet a tool-using coding agent: it cannot inspect or change a repository, run tests, browse, deploy, or perform external actions. Those capabilities require a separately secured companion/runner integration.\n\n## Planned features
 
 The [Self-improvement and Side-Hustle Assistant](docs/SELF_IMPROVEMENT_AND_SIDE_HUSTLE.md) specification describes a user-approved improvement workflow and a side-hustle planner. It is a design document, not implemented functionality.
+
+
+CI builds debug and unsigned release APKs and runs unit tests. The release APK must be signed by the owner before distribution.

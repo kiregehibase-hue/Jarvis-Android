@@ -11,8 +11,13 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 class ApiSettingsActivity : Activity() {
+    private val testExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var testRequest: Future<*>? = null
     private lateinit var endpoint: EditText
     private lateinit var model: EditText
     private lateinit var key: EditText
@@ -88,7 +93,8 @@ class ApiSettingsActivity : Activity() {
                 return
             }
             Toast.makeText(this, "Testing provider connection…", Toast.LENGTH_SHORT).show()
-            Thread {
+            testRequest?.cancel(true)
+            testRequest = testExecutor.submit {
                 val result = try {
                     OpenAiCompatibleClient().chat(config, "Reply with exactly: OK")
                     "API connection succeeded."
@@ -96,12 +102,18 @@ class ApiSettingsActivity : Activity() {
                     e.message ?: "API connection failed. Check settings."
                 }
                 Handler(Looper.getMainLooper()).post {
-                    if (!isFinishing) Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                    if (!isFinishing && !isDestroyed) Toast.makeText(this, result, Toast.LENGTH_LONG).show()
                 }
-            }.start()
+            }
         } catch (e: Exception) {
             Toast.makeText(this, e.message ?: "Could not test API settings.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    override fun onDestroy() {
+        testRequest?.cancel(true)
+        testExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun field(hintText: String, value: String): EditText = EditText(this).apply {

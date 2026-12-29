@@ -14,6 +14,12 @@ The [Master Product Scope and Implementation Roadmap](docs/MASTER_PRODUCT_SCOPE_
 
 New to Android development? Follow the [Beginner Setup & Troubleshooting Guide](docs/BEGINNER_SETUP_AND_TROUBLESHOOTING.md) for Windows setup, connecting your phone, running the starter app, checking GitHub Actions, and resolving common errors by stage.
 
+## Voice commands and task dashboard
+
+The current local voice commands include web search, Wi-Fi/Bluetooth/phone settings, camera, calendar, contacts, navigation, alarm, and timer. The call and text commands open the Android dialer or message composer only; Jarvis does not place calls or send messages automatically.
+
+Open **Agents & Tasks** to create local specialist profiles and persistent task records. You can explicitly run the next queued text-only task through your configured provider. This does not yet give the agent repository/file access, terminal execution, web browsing, or unattended background operation.
+
 ## Optional AI API configuration
 
 Jarvis supports local command handling without a key and three common remote API formats. Open **AI API Settings** and configure the provider's HTTPS base URL, model name, protocol, and API key:

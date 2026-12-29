@@ -37,9 +37,17 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
     init {
         val saved = persistence?.load() ?: Snapshot()
         saved.agents.forEach { agents[it.id] = it }
-        saved.tasks.filter { it.agentId in agents }.forEach { tasks[it.id] = it }
+        var recoveredInterruptedTask = false
+        saved.tasks.filter { it.agentId in agents }.forEach { savedTask ->
+            val task = if (savedTask.status == TaskStatus.RUNNING) {
+                recoveredInterruptedTask = true
+                savedTask.copy(status = TaskStatus.QUEUED)
+            } else savedTask
+            tasks[task.id] = task
+        }
         nextAgentId = (agents.keys.maxOrNull() ?: 0L) + 1L
         nextTaskId = (tasks.keys.maxOrNull() ?: 0L) + 1L
+        if (recoveredInterruptedTask) persist()
     }
 
     @Synchronized
@@ -106,7 +114,7 @@ class AgentManager(private val persistence: AgentStatePersistence? = null) {
 
     private fun allowedTransitions(status: TaskStatus): Set<TaskStatus> = when (status) {
         TaskStatus.QUEUED -> setOf(TaskStatus.RUNNING, TaskStatus.CANCELLED)
-        TaskStatus.RUNNING -> setOf(TaskStatus.WAITING_FOR_APPROVAL, TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED)
+        TaskStatus.RUNNING -> setOf(TaskStatus.QUEUED, TaskStatus.WAITING_FOR_APPROVAL, TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED)
         TaskStatus.WAITING_FOR_APPROVAL -> setOf(TaskStatus.RUNNING, TaskStatus.CANCELLED)
         TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED -> emptySet()
     }

@@ -94,6 +94,14 @@ class AgentDashboardActivity : Activity() {
         page.addView(taskSummary)
         page.addView(taskOutput)
         page.addView(Button(this).apply {
+            text = "Clear finished task history"
+            setOnClickListener {
+                val removed = manager.clearFinishedTasks()
+                refreshDashboard()
+                Toast.makeText(this@AgentDashboardActivity, "Cleared $removed finished tasks.", Toast.LENGTH_SHORT).show()
+            }
+        })
+        page.addView(Button(this).apply {
             text = "Refresh"
             setOnClickListener { refreshDashboard() }
         })

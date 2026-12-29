@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AgentManagerTest {
+    private class TestPersistence : AgentStatePersistence {
+        var snapshot = AgentManager.Snapshot()
+        override fun load() = snapshot
+        override fun save(snapshot: AgentManager.Snapshot) { this.snapshot = snapshot }
+    }
+
     @Test fun createsSpecialistAndAssignsTask() {
         val manager = AgentManager()
         val agent = manager.createAgent("Web Builder", AgentManager.AgentType.WEB_DEVELOPER)
@@ -39,5 +45,30 @@ class AgentManagerTest {
         val manager = AgentManager()
         try { manager.assignTask(999, "Task", "Instructions"); fail("Expected missing agent") }
         catch (_: IllegalArgumentException) { }
+    }
+
+    @Test fun persistsAgentsTasksAndRestoresNextIds() {
+        val persistence = TestPersistence()
+        val first = AgentManager(persistence)
+        val agent = first.createAgent("Researcher", AgentManager.AgentType.RESEARCHER)
+        val task = first.assignTask(agent.id, "Compare options", "Prepare a factual comparison")
+
+        val restored = AgentManager(persistence)
+        assertEquals(listOf(agent), restored.listAgents())
+        assertEquals(listOf(task), restored.listTasks())
+        val nextAgent = restored.createAgent("QA", AgentManager.AgentType.QA_TESTER)
+        val nextTask = restored.assignTask(nextAgent.id, "Review", "Review the result")
+        assertTrue(nextAgent.id > agent.id)
+        assertTrue(nextTask.id > task.id)
+    }
+
+    @Test fun completesRunningTaskWithStoredResult() {
+        val manager = AgentManager()
+        val agent = manager.createAgent("Researcher", AgentManager.AgentType.RESEARCHER)
+        val task = manager.assignTask(agent.id, "Research", "Compare two options")
+        manager.updateTaskStatus(task.id, AgentManager.TaskStatus.RUNNING)
+        val completed = manager.completeTask(task.id, "Option A is better because...")
+        assertEquals(AgentManager.TaskStatus.COMPLETED, completed.status)
+        assertEquals("Option A is better because...", completed.result)
     }
 }

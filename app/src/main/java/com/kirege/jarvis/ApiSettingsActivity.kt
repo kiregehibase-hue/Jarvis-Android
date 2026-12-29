@@ -2,6 +2,8 @@ package com.kirege.jarvis
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.Button
@@ -26,20 +28,22 @@ class ApiSettingsActivity : Activity() {
             setPadding(28, 28, 28, 28)
         }
         page.addView(TextView(this).apply {
-            text = "AI PROVIDER SETTINGS\nOpenAI-compatible API"
+            text = "AI PROVIDER SETTINGS\nOpenAI-compatible, Anthropic, or Gemini"
             textSize = 22f
         })
         page.addView(TextView(this).apply {
-            text = "Choose a protocol: openai, anthropic, or gemini. Use the matching HTTPS API base URL and model name from your provider."
+            text = "Choose protocol openai, anthropic, or gemini. Enter the matching HTTPS base URL and model name from your provider."
             textSize = 14f
         })
         endpoint = field("Base URL", config.baseUrl)
         model = field("Model name", config.model)
-        protocol = field("API format: openai / anthropic / gemini", config.protocol)\n        key = field("API key (leave blank to keep the saved key)", "").apply {
+        protocol = field("API format: openai / anthropic / gemini", config.protocol)
+        key = field("API key (leave blank to keep the saved key)", "").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         page.addView(endpoint)
         page.addView(model)
+        page.addView(protocol)
         page.addView(key)
         page.addView(Button(this).apply {
             text = "Save API settings"
@@ -48,7 +52,6 @@ class ApiSettingsActivity : Activity() {
                     store.save(endpoint.text.toString(), model.text.toString(), key.text.toString(), protocol.text.toString())
                     key.setText("")
                     Toast.makeText(this@ApiSettingsActivity, "API settings saved securely.", Toast.LENGTH_SHORT).show()
-                    finish()
                 } catch (e: IllegalArgumentException) {
                     Toast.makeText(this@ApiSettingsActivity, e.message, Toast.LENGTH_LONG).show()
                 } catch (_: Exception) {
@@ -57,9 +60,14 @@ class ApiSettingsActivity : Activity() {
             }
         })
         page.addView(Button(this).apply {
+            text = "Test API connection"
+            setOnClickListener { testConnection() }
+        })
+        page.addView(Button(this).apply {
             text = "Remove saved API key"
             setOnClickListener {
                 store.clearApiKey()
+                key.setText("")
                 Toast.makeText(this@ApiSettingsActivity, "Saved API key removed.", Toast.LENGTH_SHORT).show()
             }
         })
@@ -68,6 +76,32 @@ class ApiSettingsActivity : Activity() {
             setOnClickListener { finish() }
         })
         setContentView(page)
+    }
+
+    private fun testConnection() {
+        try {
+            store.save(endpoint.text.toString(), model.text.toString(), key.text.toString(), protocol.text.toString())
+            key.setText("")
+            val config = store.load()
+            if (config.apiKey.isBlank()) {
+                Toast.makeText(this, "Enter an API key first.", Toast.LENGTH_LONG).show()
+                return
+            }
+            Toast.makeText(this, "Testing provider connection…", Toast.LENGTH_SHORT).show()
+            Thread {
+                val result = try {
+                    OpenAiCompatibleClient().chat(config, "Reply with exactly: OK")
+                    "API connection succeeded."
+                } catch (e: Exception) {
+                    e.message ?: "API connection failed. Check settings."
+                }
+                Handler(Looper.getMainLooper()).post {
+                    if (!isFinishing) Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                }
+            }.start()
+        } catch (e: Exception) {
+            Toast.makeText(this, e.message ?: "Could not test API settings.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun field(hintText: String, value: String): EditText = EditText(this).apply {

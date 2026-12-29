@@ -1,0 +1,20 @@
+# Local Android/Gradle state
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing material and secrets - never commit
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+.env.*
+!.env.example
+
+# Build outputs
+*.apk
+*.aab

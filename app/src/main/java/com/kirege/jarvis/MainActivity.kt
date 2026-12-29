@@ -124,7 +124,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val command = text.trim().lowercase(Locale.ROOT)
         val actionMessage = when {
             command.startsWith("search for ") || command.startsWith("google ") -> {
-                val query = if (command.startsWith("search for ")) text.substringAfter("search for ", "") else text.substringAfter("google ", "")
+                val query = if (command.startsWith("search for ")) command.substringAfter("search for ", "") else command.substringAfter("google ", "")
                 if (query.isNotBlank()) openIntent(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))), "Searching the web for $query.") else null
             }
             command == "open wifi" || command == "wifi settings" -> openIntent(Intent(Settings.ACTION_WIFI_SETTINGS), "Opening Wi-Fi settings.")
@@ -132,19 +132,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             command == "open settings" || command == "phone settings" -> openIntent(Intent(Settings.ACTION_SETTINGS), "Opening phone settings.")
             command == "open alarm" || command == "set an alarm" -> openIntent(Intent(AlarmClock.ACTION_SET_ALARM), "Opening the alarm app.")
             command.startsWith("call ") -> {
-                val number = text.substringAfter("call ").trim().filter { it.isDigit() || it in "+*#" }
+                val number = command.substringAfter("call ").trim().filter { it.isDigit() || it in "+*#" }
                 if (number.count { it.isDigit() } >= 3) {
                     openIntent(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)), "Opening the dialer. Review the number before placing the call.")
                 } else null
             }
             command.startsWith("text ") -> {
-                val number = text.substringAfter("text ").trim().filter { it.isDigit() || it in "+*#" }
+                val number = command.substringAfter("text ").trim().filter { it.isDigit() || it in "+*#" }
                 if (number.count { it.isDigit() } >= 3) {
                     openIntent(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)), "Opening the message composer. Jarvis will not send the message.")
                 } else null
             }
             command.startsWith("navigate to ") -> {
-                val destination = text.substringAfter("navigate to ").trim()
+                val destination = text.replaceFirst(Regex("^navigate to\\s+", RegexOption.IGNORE_CASE), "").trim()
                 if (destination.isNotBlank()) {
                     openIntent(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(destination))), "Opening navigation for $destination.")
                 } else null
@@ -169,7 +169,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } else null
             }
             command.startsWith("open website ") -> {
-                val address = text.substringAfter("open website ").trim()
+                val address = text.replaceFirst(Regex("^open website\\s+", RegexOption.IGNORE_CASE), "").trim()
                 val url = if (address.startsWith("http://") || address.startsWith("https://")) address else "https://$address"
                 openIntent(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "Opening $address.")
             }

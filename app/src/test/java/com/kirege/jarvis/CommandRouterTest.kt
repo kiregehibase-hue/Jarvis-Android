@@ -25,6 +25,17 @@ class CommandRouterTest {
         assertEquals("Today is Thursday, November 26, 2026.", router.reply("what date is it"))
     }
 
+    @Test fun helpCommandListsAvailableLocalSkills() {
+        assertEquals(
+            "I can greet you, tell you the current time or date, and open supported phone settings. More skills are being added.",
+            router.reply("help")
+        )
+    }
+
+    @Test fun assistantIdentityIsExplainedLocally() {
+        assertEquals("I'm Jarvis, your on-device Android assistant.", router.reply("who are you"))
+    }
+
     @Test fun blankInputGetsRecoveryPrompt() {
         assertEquals("I didn't catch that. Please try again.", router.reply("  "))
     }

@@ -46,7 +46,7 @@ API keys are encrypted using Android Keystore AES-GCM and stored in app-private 
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting and credential-handling guidance.
 
-Before release, complete the [Physical Device Acceptance Checklist](docs/DEVICE_TEST_CHECKLIST.md).\n\n## Build\n
+Before release, complete the [Physical Device Acceptance Checklist](docs/DEVICE_TEST_CHECKLIST.md) and follow the [release signing guide](docs/RELEASE_SIGNING.md). CI release APKs are unsigned.\n\n## Build\n
 Open this project in Android Studio, allow Gradle sync, then run the `app` configuration on an Android device or emulator. The project targets a modern Android SDK; Android Studio may prompt you to install the required SDK components.
 
 ## Safety

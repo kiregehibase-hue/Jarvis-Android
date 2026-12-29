@@ -27,7 +27,7 @@ class CommandRouterTest {
 
     @Test fun helpCommandListsAvailableLocalSkills() {
         assertEquals(
-            "I can greet you, tell you the current time or date, and open supported phone settings. More skills are being added.",
+            "I can tell you the time or date, search the web, open phone settings and apps, prepare a call or text in the system app, open navigation, and set an alarm or timer. More skills are being added.",
             router.reply("help")
         )
     }

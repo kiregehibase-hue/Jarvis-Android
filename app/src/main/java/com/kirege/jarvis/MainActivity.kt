@@ -5,14 +5,14 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import java.net.HttpURLConnection
-import java.net.URL
-import java.io.OutputStreamWriter
-import org.json.JSONObject
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -130,7 +130,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             command == "open wifi" || command == "wifi settings" -> openIntent(Intent(Settings.ACTION_WIFI_SETTINGS), "Opening Wi-Fi settings.")
             command == "open bluetooth" || command == "bluetooth settings" -> openIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), "Opening Bluetooth settings.")
             command == "open settings" || command == "phone settings" -> openIntent(Intent(Settings.ACTION_SETTINGS), "Opening phone settings.")
-            command == "open alarm" || command == "set an alarm" -> openIntent(Intent("android.intent.action.SET_ALARM"), "Opening the alarm app.")
+            command == "open alarm" || command == "set an alarm" -> openIntent(Intent(AlarmClock.ACTION_SET_ALARM), "Opening the alarm app.")
+            command.startsWith("call ") -> {
+                val number = text.substringAfter("call ").trim().filter { it.isDigit() || it in "+*#" }
+                if (number.count { it.isDigit() } >= 3) {
+                    openIntent(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)), "Opening the dialer. Review the number before placing the call.")
+                } else null
+            }
+            command.startsWith("text ") -> {
+                val number = text.substringAfter("text ").trim().filter { it.isDigit() || it in "+*#" }
+                if (number.count { it.isDigit() } >= 3) {
+                    openIntent(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)), "Opening the message composer. Jarvis will not send the message.")
+                } else null
+            }
+            command.startsWith("navigate to ") -> {
+                val destination = text.substringAfter("navigate to ").trim()
+                if (destination.isNotBlank()) {
+                    openIntent(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(destination))), "Opening navigation for $destination.")
+                } else null
+            }
+            command == "open camera" -> openIntent(Intent(MediaStore.ACTION_IMAGE_CAPTURE), "Opening the camera.")
+            command == "open calendar" -> openIntent(Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI), "Opening the calendar.")
+            command == "open contacts" -> openIntent(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI), "Opening contacts.")
+            command.startsWith("set timer ") -> {
+                val match = Regex("(\\d+)\\s*(seconds?|minutes?|hours?)").find(command)
+                val amount = match?.groupValues?.get(1)?.toLongOrNull()
+                val unit = match?.groupValues?.get(2).orEmpty()
+                val multiplier = when {
+                    unit.startsWith("hour") -> 3600L
+                    unit.startsWith("minute") -> 60L
+                    else -> 1L
+                }
+                val seconds = amount?.times(multiplier)
+                if (seconds != null && seconds in 1..86400) {
+                    openIntent(Intent(AlarmClock.ACTION_SET_TIMER)
+                        .putExtra(AlarmClock.EXTRA_LENGTH, seconds.toInt())
+                        .putExtra(AlarmClock.EXTRA_SKIP_UI, false), "Opening a timer for $amount $unit.")
+                } else null
+            }
             command.startsWith("open website ") -> {
                 val address = text.substringAfter("open website ").trim()
                 val url = if (address.startsWith("http://") || address.startsWith("https://")) address else "https://$address"
